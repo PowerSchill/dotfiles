@@ -24,14 +24,9 @@ adjust-cell-height = 20%
 # -----------------------------------------------------------------------------
 # Appearance
 # -----------------------------------------------------------------------------
-# Set from chezmoi's `appearance` (dark or light), like the other Catppuccin
-# configs. `theme-sync` re-renders this and the theme-reload script sends
-# Ghostty SIGUSR2 so open windows pick it up.
-{{- if eq .appearance "light" }}
-theme = Catppuccin Latte
-{{- else }}
-theme = Catppuccin Mocha
-{{- end }}
+# Ghostty follows the macOS appearance itself, so colors switch the moment the
+# system does, without `theme-sync` or a reload signal.
+theme = light:Catppuccin Latte,dark:Catppuccin Mocha
 # auto follows the theme's background, so the titlebar matches it.
 window-theme = auto
 
@@ -41,7 +36,9 @@ background-blur = 30
 scrollbar = never
 copy-on-select = false
 
-# Blurred background image in dark mode only, like WezTerm.
+# Blurred background image in dark mode only, like WezTerm. Ghostty cannot
+# switch this per appearance, so it still follows chezmoi's `appearance`:
+# `theme-sync` re-renders it and the theme-reload script sends SIGUSR2.
 {{- if ne .appearance "light" }}
 background-image = ~/.config/wezterm/assets/Wezterm Background Blurred.png
 background-image-opacity = 0.35
