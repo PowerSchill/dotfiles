@@ -31,7 +31,7 @@ jobs:
     name: validate (ubuntu-latest)
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/powerschill/dotfiles-dev:latest@sha256:9bb3993174759dbddccaede624a27562dececa04eeacab316a611e8da653e79a
+      image: ghcr.io/powerschill/dotfiles-dev:latest@sha256:1ac676ace37c1bc81a17b7e8f440900b6d817697268b27e5a682affe0b313a39
       options: --user root
     env:
       # The checkout is owned by the runner's user, not root, and actions/checkout
