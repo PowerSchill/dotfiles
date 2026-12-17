@@ -81,7 +81,7 @@ checksum = "sha256:82bb96078a24ca50b9c9a38f2379e6be6d87171fcd400fc14c8934b3bce96
 url = "https://nodejs.org/dist/v26.13.1/node-v26.13.1-darwin-x64.tar.gz"
 
 [[tools."npm:@devcontainers/cli"]]
-version = "0.90.0"
-aube = { path = ".mise/locks/mise.full/npm-devcontainers-cli/0.90.0", digest = "sha256:8a8a9e59feed6f3c786e90fcb8b436fec9cf4fa84a33211fc5998570a65501e2" }
+version = "0.93.0"
+aube = { path = ".mise/locks/mise.full/npm-devcontainers-cli/0.93.0", digest = "sha256:152728f296347b41b073f09024c7d83ff29ad6071c3e1bac3463706d23c1ab75" }
 backend = "npm:@devcontainers/cli"
-specifiers = ["0.90.0"]
+specifiers = ["0.93.0"]
