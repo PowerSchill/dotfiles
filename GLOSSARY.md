@@ -22,6 +22,11 @@ _Avoid_: supported OS, target platform
 One declared Homebrew item, made up of a type (such as formula, cask, or tap), a name, and options.
 _Avoid_: brew line, package line
 
+**Gem**:
+A Package from rubygems.org, installed with Homebrew's Ruby from a manifest because the Brewfile has
+no gem type.
+_Avoid_: ruby package
+
 **Native package**:
 A Package installed by the operating system's own package manager because Homebrew needs it or
 cannot provide it.

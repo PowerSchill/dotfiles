@@ -135,3 +135,30 @@ audit() {
   [ "$status" -eq 2 ]
   [[ "$output" == *"could not reach"* ]]
 }
+
+@test "packages:check also checks the gem manifest" {
+  mkdir -p "$HOME/.config/dotfiles"
+  printf '# c\nrubocop\nrake ~> 13\n' >"$HOME/.config/dotfiles/gems.txt"
+  printf '#!/bin/sh\ncase "$1" in --prefix) echo "$GEM_PREFIX" ;; *) echo "brew $*" >>"$BREW_LOG" ;; esac\n' >"$BIN/brew"
+  mkdir -p "$BATS_TEST_TMPDIR/ruby/bin"
+  stub_gem() {
+    printf '#!/bin/sh\ncase "$*" in *rubocop*) exit 0 ;; *) exit 1 ;; esac\n' >"$BATS_TEST_TMPDIR/ruby/bin/gem"
+    chmod +x "$BATS_TEST_TMPDIR/ruby/bin/gem"
+  }
+  stub_gem
+  GEM_PREFIX="$BATS_TEST_TMPDIR/ruby" PATH="$BIN:$PATH" run "$PKG" check
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"gem rake (~> 13) is not installed"* ]]
+  [[ "$output" != *"gem rubocop"* ]]
+}
+
+@test "packages:leftovers lists gems the manifest does not list" {
+  mkdir -p "$HOME/.config/dotfiles" "$BATS_TEST_TMPDIR/ruby/bin"
+  printf 'rubocop\n' >"$HOME/.config/dotfiles/gems.txt"
+  printf '#!/bin/sh\n[ "$1" = --prefix ] && echo "$GEM_PREFIX"\n' >"$BIN/brew"
+  printf '#!/bin/sh\nprintf "rubocop (1.0)\\nrake (13.0)\\n"\n' >"$BATS_TEST_TMPDIR/ruby/bin/gem"
+  chmod +x "$BATS_TEST_TMPDIR/ruby/bin/gem"
+  GEM_PREFIX="$BATS_TEST_TMPDIR/ruby" PATH="$BIN:$PATH" run "$PKG" leftovers
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"gem: rake"* && "$output" != *"gem: rubocop"* ]]
+}

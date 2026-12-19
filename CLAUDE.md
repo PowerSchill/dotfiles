@@ -151,7 +151,10 @@ git's default `ssh-keygen` signer, and `osxkeychain` (darwin) / `cache` (linux) 
 Packages are declared in YAML, not inline scripts. Homebrew is the installer on macOS, Linux and WSL 2
 (`docs/adr/0004`): `brewfile.tmpl` renders `packages.homebrew` into `~/.Brewfile` at apply time. Each
 entry type has its own section (`taps`, `brews`, `casks`, `mas`, `winget`, `vscode`, `go`, `cargo`,
-`uv`, `npm`, `krew`, `flatpak`), and each section is bucketed by role:
+`uv`, `npm`, `krew`, `flatpak`), and each section is bucketed by role. `gems` is the exception: `brew bundle`
+has no gem type, so it renders to `~/.config/dotfiles/gems.txt` and `run_onchange_after_install-gems.sh.tmpl`
+installs it with Homebrew's `ruby` (`docs/adr/0005`). A gem takes `name`, `version`, `platforms` and
+`excludeEphemeral` only. Role buckets:
 
 - **`base`** — installed on every machine, including ephemeral ones
 - **one bucket per role** — appended only when that role is enabled
@@ -173,7 +176,7 @@ A third-party formula or cask must be named in full with `trusted: true`, and a 
 cannot provide. `packages.windows` is winget, because Homebrew has no native Windows support.
 
 Apply never uninstalls. `mise run packages:check`, `packages:cleanup`, `packages:leftovers` and
-`packages:audit` run only when asked. `homebrew.sh` pins the installer's commit and checksum; bump
+`packages:audit` run only when asked (`check` and `leftovers` also cover gems; `cleanup` and `audit` do not). `homebrew.sh` pins the installer's commit and checksum; bump
 them by hand.
 
 When adding a new package, edit `home/.chezmoidata/packages.yaml` — not the install scripts directly.
@@ -183,6 +186,7 @@ When adding a new package, edit `home/.chezmoidata/packages.yaml` — not the in
 Scripts are organized by OS: `darwin/`, `linux/`, `windows/`, plus `packages/` for macOS and Linux. It
 sorts after `linux/` so native prerequisites come first. Key scripts:
 - `packages/run_onchange_before_install-packages.sh.tmpl` — installs Homebrew if needed, generates `~/.Brewfile` and runs `brew bundle`
+- `packages/run_onchange_after_install-gems.sh.tmpl` — installs the gems in `~/.config/dotfiles/gems.txt` with Homebrew's ruby
 - `linux/run_onchange_before_10_install-packages.sh.tmpl` — Native packages (apt, dnf, pacman, snap, COPR)
 - `windows/run_onchange_windows-install-packages.ps1.tmpl` — winget package install
 - `darwin/run_onchange_after_configure-dock.sh` — macOS Dock and Finder defaults

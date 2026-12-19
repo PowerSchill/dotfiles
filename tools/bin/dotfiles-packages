@@ -2,11 +2,12 @@
 # Ask about this Machine's Homebrew Packages. Apply only ever installs them
 # (docs/adr/0004); everything here runs because a person asked.
 #
-#   dotfiles-packages check             are the ~/.Brewfile entries installed?
+#   dotfiles-packages check             are the ~/.Brewfile entries and gems installed?
 #   dotfiles-packages cleanup           list what cleanup would uninstall
 #   dotfiles-packages cleanup --yes     uninstall it, and reset Homebrew's trust store
 #                                       to match the Brewfile
-#   dotfiles-packages leftovers         list native copies of Brewfile formulae (read-only)
+#   dotfiles-packages leftovers         list native copies of Brewfile formulae, and installed
+#                                       gems the manifest does not list (read-only)
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -18,6 +19,60 @@ source_dir="$root/$(cat "$root/.chezmoiroot")"
 LOG_TAG="packages"
 
 brewfile="$HOME/.Brewfile"
+gem_manifest="$HOME/.config/dotfiles/gems.txt"
+
+# Print Homebrew's gem, or nothing when Homebrew or its ruby is missing.
+gem_bin() {
+  local brew prefix
+  brew="$(homebrew_find)" || return 0
+  prefix="$("$brew" --prefix ruby 2>/dev/null)" || return 0
+  [[ -x "$prefix/bin/gem" ]] && echo "$prefix/bin/gem"
+  return 0
+}
+
+# Gem names and requirements from the manifest, one "name requirement" per line.
+manifest_gems() {
+  [[ -f "$gem_manifest" ]] || return 0
+  grep -v '^[[:space:]]*\(#\|$\)' "$gem_manifest" || true
+}
+
+# Report manifest gems that are not installed. Fails when any is missing.
+check_gems() {
+  local gem name version missing=0
+  gem="$(gem_bin)"
+  [[ -n "$(manifest_gems)" ]] || return 0
+  if [[ -z "$gem" ]]; then
+    echo "gems: Homebrew's ruby is not installed" >&2
+    return 1
+  fi
+  while read -r name version; do
+    if [[ -n "$version" ]]; then
+      "$gem" list --installed "$name" --version "$version" >/dev/null 2>&1 && continue
+    else
+      "$gem" list --installed "$name" >/dev/null 2>&1 && continue
+    fi
+    echo "gem $name${version:+ ($version)} is not installed"
+    missing=1
+  done < <(manifest_gems)
+  return "$missing"
+}
+
+# Installed gems the manifest does not list. Gems that ship with Ruby (default gems) are not reported.
+gem_leftovers() {
+  local gem name wanted found=0
+  [[ -f "$gem_manifest" ]] || return 0
+  gem="$(gem_bin)"
+  [[ -n "$gem" ]] || return 0
+  wanted="$(manifest_gems | awk '{print $1}')"
+  while read -r name; do
+    [[ -n "$name" ]] || continue
+    if ! grep -qxF "$name" <<<"$wanted"; then
+      echo "gem: $name (installed, not in the manifest)"
+      found=1
+    fi
+  done < <("$gem" list --no-default 2>/dev/null | sed -n 's/^\([^ ]*\) (.*$/\1/p')
+  return "$found"
+}
 
 need_brewfile() {
   if [[ ! -f "$brewfile" ]]; then
@@ -61,11 +116,16 @@ native_owner() {
 
 leftovers() {
   need_brewfile
+  local formula name owner found=0
+  gem_leftovers || found=1
   if [[ "$(uname -s)" != Linux ]]; then
-    echo "leftovers: only Linux has native copies to report"
+    if ((found)); then
+      echo "leftovers: nothing was removed. Remove what you no longer need by hand."
+    else
+      echo "leftovers: none (only Linux has native copies to report)"
+    fi
     return 0
   fi
-  local formula name owner found=0
   while IFS= read -r formula; do
     # The login shell and Homebrew's own prerequisites stay native on purpose.
     case "$formula" in zsh | curl | git) continue ;; esac
@@ -94,7 +154,10 @@ leftovers() {
 case "${1:-}" in
   check)
     need_brewfile
-    exec "$(brew_bin)" bundle check --verbose --file="$brewfile"
+    status=0
+    "$(brew_bin)" bundle check --verbose --file="$brewfile" || status=$?
+    check_gems || status=1
+    exit "$status"
     ;;
   cleanup)
     need_brewfile

@@ -1,0 +1,55 @@
+{{ if ne .chezmoi.os "windows" -}}
+#!/bin/bash
+
+# run_onchange hash input: re-run when the gem manifest changes. After a Ruby minor upgrade the
+# gems are gone from the new gem dir: `chezmoi apply --force` re-runs this, and every gem that is
+# already installed is skipped.
+# gems sha256: {{ includeTemplate "gems.tmpl" . | sha256sum }}
+
+# A failure must fail the script: chezmoi only re-runs run_onchange scripts that failed.
+set -euo pipefail
+
+# shellcheck source=home/dot_config/shell/functions/log.sh
+. "{{ .chezmoi.sourceDir }}/dot_config/shell/functions/log.sh"
+# shellcheck source=home/dot_config/shell/functions/homebrew.sh
+. "{{ .chezmoi.sourceDir }}/dot_config/shell/functions/homebrew.sh"
+LOG_TAG="gems"
+
+manifest="$HOME/.config/dotfiles/gems.txt"
+[[ -f "$manifest" ]] || exit 0
+
+# A Machine without Homebrew's Ruby warns and carries on; it must not fail Apply.
+if ! brew_bin="$(homebrew_find)"; then
+  log_warn "Homebrew is not installed, so gems are skipped"
+  exit 0
+fi
+if ! ruby_prefix="$("$brew_bin" --prefix ruby 2>/dev/null)" || [[ ! -x "$ruby_prefix/bin/gem" ]]; then
+  log_warn "Homebrew's ruby is not installed (add it to packages.yaml), so gems are skipped"
+  exit 0
+fi
+gem_bin="$ruby_prefix/bin/gem"
+
+installed=0 present=0 failed=()
+while read -r name version; do
+  [[ -n "$name" && "$name" != \#* ]] || continue
+  requirement=()
+  [[ -z "$version" ]] || requirement=(--version "$version")
+  if "$gem_bin" list --installed "$name" ${requirement[@]+"${requirement[@]}"} >/dev/null 2>&1; then
+    present=$((present + 1))
+    continue
+  fi
+  log_state "Installing gem $name${version:+ ($version)}"
+  if "$gem_bin" install --no-document "$name" ${requirement[@]+"${requirement[@]}"}; then
+    installed=$((installed + 1))
+  else
+    log_error "gem install $name failed"
+    failed+=("$name")
+  fi
+done <"$manifest"
+
+log_result "gems: $installed installed, $present already present, ${#failed[@]} failed"
+if ((${#failed[@]})); then
+  log_hint "Failed: ${failed[*]}"
+  exit 1
+fi
+{{ end -}}

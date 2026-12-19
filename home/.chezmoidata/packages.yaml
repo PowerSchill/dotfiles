@@ -14,6 +14,10 @@
 #   when              a Ruby modifier, e.g. `unless system "..."`
 #   excludeEphemeral  skip on Ephemeral machines
 #
+# `homebrew.gems` has no Brewfile type, so it is rendered to ~/.config/dotfiles/gems.txt and
+# installed with Homebrew's ruby (docs/adr/0005). An entry takes `name`, an optional `version`
+# requirement (e.g. "~> 1.2"), `platforms` and `excludeEphemeral`; `options` and `when` do not apply.
+#
 # Homebrew loads a third-party formula, cask or command only once it is trusted.
 # Trust stays narrow (docs/adr/0004): name a formula or cask in full with
 # `trusted: true`, or list a command in its tap's `trusted` map. Never a whole tap.
@@ -163,6 +167,7 @@ packages:
           excludeEphemeral: true
         - name: powershell # Cross-platform command-line shell and scripting language
         - name: python@3.15 # Python programming language interpreter
+        - name: ruby # Ruby interpreter; gems install with this one, not the system Ruby
         #######################################
         # Language tooling, linters, formatters
         #######################################
@@ -420,6 +425,18 @@ packages:
           excludeEphemeral: true
         - name: windows-app # Windows App for running Windows apps on macOS
           excludeEphemeral: true
+
+    # Ruby gems: see the note at the top. Installed with Homebrew's ruby, so a Machine
+    # without the dev Role needs ruby from another bucket.
+    gems:
+      base:
+      dev:
+      gui:
+      security:
+      onepassword:
+      homelab:
+      work:
+      personal:
 
   # Native packages only: what Homebrew needs first, the login shell, and what is
   # system-level or has no Homebrew formula (docs/adr/0004). Everything else belongs

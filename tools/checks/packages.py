@@ -26,6 +26,10 @@ SECTIONS = {
     "flatpak": "flatpak",
 }
 
+# Sections that are not Brewfile types. Apply installs them from a manifest
+# (docs/adr/0005), so they take `version` but neither `options` nor `when`.
+MANIFEST_SECTIONS = {"gems": {"name", "version", "platforms", "excludeEphemeral"}}
+
 
 def is_true(value):
     return value is True
@@ -110,7 +114,7 @@ OPTIONS = {
 REQUIRED_OPTIONS = {"mas": {"id"}, "winget": {"id"}}
 ENTRY_KEYS = {"name", "options", "platforms", "when", "excludeEphemeral"}
 PLATFORMS = {"macos", "linux", "wsl"}
-TOP_LEVEL = set(SECTIONS) | {"env", "caskArgs"}
+TOP_LEVEL = set(SECTIONS) | set(MANIFEST_SECTIONS) | {"env", "caskArgs"}
 
 
 def known_buckets(config_template):
@@ -126,8 +130,11 @@ def check_entry(where, keyword, entry):
         yield f"{where}: an entry must be a map with a name"
         return
     where = f"{where}: {entry['name']}"
-    for key in sorted(set(entry) - ENTRY_KEYS):
-        yield f"{where}: unknown key '{key}' (known: {', '.join(sorted(ENTRY_KEYS))})"
+    known_keys = MANIFEST_SECTIONS.get(keyword, ENTRY_KEYS)
+    for key in sorted(set(entry) - known_keys):
+        yield f"{where}: unknown key '{key}' (known: {', '.join(sorted(known_keys))})"
+    if "version" in entry and not is_string(entry["version"]):
+        yield f"{where}: version must be a string"
     platforms = entry.get("platforms", [])
     if not is_string_list(platforms) or not platforms and "platforms" in entry:
         yield f"{where}: platforms must be a list of {', '.join(sorted(PLATFORMS))}"
@@ -140,6 +147,8 @@ def check_entry(where, keyword, entry):
     if "excludeEphemeral" in entry and not is_bool(entry["excludeEphemeral"]):
         yield f"{where}: excludeEphemeral must be true or false"
 
+    if keyword in MANIFEST_SECTIONS:
+        return
     options = entry.get("options", {})
     if not isinstance(options, dict):
         yield f"{where}: options must be a map"
@@ -222,7 +231,7 @@ def check(data, buckets):
     for key in ("env", "caskArgs"):
         if key in homebrew and not is_string_map(homebrew[key]):
             yield f"packages.homebrew.{key} must be a map"
-    for section, keyword in SECTIONS.items():
+    for section, keyword in {**SECTIONS, **{k: k for k in MANIFEST_SECTIONS}}.items():
         for bucket, entries in (homebrew.get(section) or {}).items():
             where = f"{section}.{bucket}"
             if bucket not in buckets:
