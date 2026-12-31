@@ -19,17 +19,18 @@ fzf-git:
       - "-c"
       - "receive.fsck.zeroPaddedFilemode=ignore"
 
-.oh-my-zsh/custom/themes/powerlevel10k:
+# Outside .oh-my-zsh: chezmoi does not allow a git-repo external inside another.
+.local/share/oh-my-zsh-custom/themes/powerlevel10k:
   type: git-repo
   url: https://github.com/romkatv/powerlevel10k.git
   refreshPeriod: 168h
 
-.oh-my-zsh/custom/plugins/zsh-autosuggestions:
+.local/share/oh-my-zsh-custom/plugins/zsh-autosuggestions:
   type: git-repo
   url: https://github.com/zsh-users/zsh-autosuggestions.git
   refreshPeriod: 168h
 
-.oh-my-zsh/custom/plugins/fast-syntax-highlighting:
+.local/share/oh-my-zsh-custom/plugins/fast-syntax-highlighting:
   type: git-repo
   url: https://github.com/zdharma-continuum/fast-syntax-highlighting.git
   refreshPeriod: 168h

@@ -46,6 +46,7 @@ AppData
 .config/dotfiles/gems.txt
 .Brewfile.local
 .inputrc
+.local/share/oh-my-zsh-custom
 .oh-my-zsh
 .ssh
 .zshrc

@@ -188,7 +188,7 @@ fi
 
 # Last on purpose: it wraps the ZLE widgets that exist when it loads, so anything
 # bound after it, including in .zshrc.local, would not be highlighted.
-_fsh_plugin="$HOME/.oh-my-zsh/custom/plugins/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh"
+_fsh_plugin="$HOME/.local/share/oh-my-zsh-custom/plugins/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh"
 if [[ -f "$_fsh_plugin" ]]; then
   source "$_fsh_plugin"
   # fast-theme compiles the theme into FAST_WORK_DIR, so run it only on a change.
